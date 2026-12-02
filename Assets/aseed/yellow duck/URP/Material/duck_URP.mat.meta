@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 3eb60fa9e61324e46bfae2e23f37aee9
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 324681
+  packageName: Stylized Yellow Duck Character
+  packageVersion: 1.0.0
+  assetPath: Assets/aseed/yellow duck/URP/Material/duck_URP.mat
+  uploadId: 892678

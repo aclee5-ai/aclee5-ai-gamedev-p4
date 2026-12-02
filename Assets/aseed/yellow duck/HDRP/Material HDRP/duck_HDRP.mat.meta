@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: d46844561acd17142b2c4abbcec8fe1d
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 324681
+  packageName: Stylized Yellow Duck Character
+  packageVersion: 1.0.0
+  assetPath: Assets/aseed/yellow duck/HDRP/Material HDRP/duck_HDRP.mat
+  uploadId: 892678

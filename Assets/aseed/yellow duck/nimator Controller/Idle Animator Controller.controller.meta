@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 36317c64499f2d04c9e8156fe68b4433
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 9100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 324681
+  packageName: Stylized Yellow Duck Character
+  packageVersion: 1.0.0
+  assetPath: Assets/aseed/yellow duck/nimator Controller/Idle Animator Controller.controller
+  uploadId: 892678
