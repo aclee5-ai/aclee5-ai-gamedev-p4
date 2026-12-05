@@ -9,12 +9,10 @@ public AudioClip collectSound;
     public float bobHeight = 0.1f;
     public float bobSpeed = 2f;
 
-    Vector3 startPos;
+    float bobOffset;
 
     void Start()
     {
-        startPos = transform.position;
-
         Collider col = GetComponent<Collider>();
         if (!col.isTrigger)
             Debug.LogWarning("Token '" + name + "': its Collider needs 'Is Trigger' ticked, or the player will bump into it instead of collecting it.", this);
@@ -23,9 +21,10 @@ public AudioClip collectSound;
     void Update()
     {
         transform.Rotate(Vector3.up, spinSpeed * Time.deltaTime, Space.World);
-        Vector3 p = startPos;
-        p.y += Mathf.Sin(Time.time * bobSpeed) * bobHeight;
-        transform.position = p;
+
+        float newOffset = Mathf.Sin(Time.time * bobSpeed) * bobHeight;
+        transform.position += Vector3.up * (newOffset - bobOffset);
+        bobOffset = newOffset;
     }
 
     void OnTriggerEnter(Collider other)
@@ -47,4 +46,5 @@ public AudioClip collectSound;
         GameSession.Instance.Collecting();
         Destroy(gameObject);
     }
+
 }

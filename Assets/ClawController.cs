@@ -25,9 +25,10 @@ public class ClawController : MonoBehaviour
     public float grabRadius = 0.8f;
     public float maxLiftMass = 2f;
     public float movingBonus = 3f;
+    public float escapeImmunity = 3f;
 
     [Header("Physics")]
-    [Tooltip("Turns off the claw's own colliders at startup so it can't shove or fling toys. The grab uses an overlap check instead.")]
+    [Tooltip("Turns off the claw's own solid colliders at startup so it can't shove or fling toys. Trigger colliders are left alone. The grab uses an overlap check instead.")]
     public bool disableClawColliders = true;
 
     public event System.Action<Transform> PlushieDelivered;
@@ -40,6 +41,8 @@ public class ClawController : MonoBehaviour
     Transform carried;
     Coroutine aiRoutine;
     readonly HashSet<Transform> delivered = new HashSet<Transform>();
+    readonly Dictionary<Transform, float> immuneUntil = new Dictionary<Transform, float>();
+
     void Start()
     {
         if (gripPoint == null)
@@ -62,7 +65,10 @@ public class ClawController : MonoBehaviour
         if (disableClawColliders)
         {
             foreach (Collider c in GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger) continue;
                 c.enabled = false;
+            }
         }
 
         gripOffset = gripPoint.position - transform.position;
@@ -120,18 +126,25 @@ public class ClawController : MonoBehaviour
         {
             Transform toy = carried;
 
-            Vector3 carryOffset = carried.position - GripPos;
+            Vector3 carryOffset = toy.position - GripPos;
             carryOffset.y = 0f;
-            yield return MoveXZ(() => chutePoint.position - carryOffset);
+            yield return MoveXZ(() => chutePoint.position - carryOffset, true);
 
-            yield return MoveY(Mathf.Min(chutePoint.position.y, startGripY), descendSpeed);
+            if (carried != null)
+                yield return MoveY(Mathf.Min(chutePoint.position.y, startGripY), descendSpeed, true);
 
-            if (fingers) fingers.Open();
-            yield return new WaitForSeconds(0.3f);
-            Release();
+            if (carried != null)
+            {
+                if (fingers) fingers.Open();
+                yield return new WaitForSeconds(0.3f);
+            }
 
-            delivered.Add(toy);
-            PlushieDelivered?.Invoke(toy);
+            if (carried != null)
+            {
+                Release();
+                delivered.Add(toy);
+                PlushieDelivered?.Invoke(toy);
+            }
 
             yield return MoveY(startGripY, ascendSpeed);
         }
@@ -143,6 +156,16 @@ public class ClawController : MonoBehaviour
         yield return MoveXZ(() => homePos);
     }
 
+    public void EscapeFromClaw(Transform toy)
+    {
+        if (carried == null || carried != toy) return;
+
+        if (fingers) fingers.Open();
+        Release();
+        immuneUntil[toy] = Time.time + escapeImmunity;
+        Debug.Log(toy.name + " wriggled free!");
+    }
+
     Transform PickTarget()
     {
         Transform best = null;
@@ -152,6 +175,7 @@ public class ClawController : MonoBehaviour
         {
             Transform t = ct.transform;
             if (delivered.Contains(t)) continue;
+            if (immuneUntil.TryGetValue(t, out float until) && Time.time < until) continue;
             if (!IsTargetable(t)) continue;
 
             float score = FlatDistance(t.position, GripPos) - ct.priorityBonus;
@@ -175,6 +199,7 @@ public class ClawController : MonoBehaviour
 
             if (root == null || root.GetComponent<ClawTarget>() == null) continue;
             if (delivered.Contains(root)) continue;
+            if (immuneUntil.TryGetValue(root, out float until) && Time.time < until) continue;
             if (rb != null && rb.mass > maxLiftMass)
             {
                 Debug.Log(root.name + " is too heavy to lift (mass " + rb.mass + " > " + maxLiftMass + ").");
@@ -185,7 +210,7 @@ public class ClawController : MonoBehaviour
             if (rb != null) rb.isKinematic = true;
             if (cc != null) cc.enabled = false;
             carried.SetParent(transform, true);
-            carried.SendMessage("OnGrabbed", SendMessageOptions.DontRequireReceiver);
+            carried.SendMessage("OnGrabbed", this, SendMessageOptions.DontRequireReceiver);
             Debug.Log("Claw grabbed: " + carried.name);
             return;
         }
@@ -203,15 +228,18 @@ public class ClawController : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
         if (cc != null) cc.enabled = true;
-        carried.SendMessage("OnReleased", SendMessageOptions.DontRequireReceiver);
+        Transform released = carried;
         carried = null;
+        released.SendMessage("OnReleased", SendMessageOptions.DontRequireReceiver);
     }
 
-    IEnumerator MoveXZ(System.Func<Vector3> getTarget)
+    IEnumerator MoveXZ(System.Func<Vector3> getTarget, bool requireCarried = false)
     {
         float timer = 0f;
         while (timer < moveTimeout)
         {
+            if (requireCarried && carried == null) yield break;
+
             timer += Time.deltaTime;
             Vector3 goal = getTarget();
 
@@ -232,11 +260,13 @@ public class ClawController : MonoBehaviour
         Debug.LogWarning("ClawController: a horizontal move timed out. The goal is probably moving or unreachable (is the Chute Point or Play Area in the wrong place?).", this);
     }
 
-    IEnumerator MoveY(float targetY, float speed)
+    IEnumerator MoveY(float targetY, float speed, bool requireCarried = false)
     {
         float timer = 0f;
         while (timer < moveTimeout && Mathf.Abs(GripPos.y - targetY) > 0.01f)
         {
+            if (requireCarried && carried == null) yield break;
+
             timer += Time.deltaTime;
             float newY = Mathf.MoveTowards(GripPos.y, targetY, speed * Time.deltaTime);
             transform.position += new Vector3(0f, newY - GripPos.y, 0f);
