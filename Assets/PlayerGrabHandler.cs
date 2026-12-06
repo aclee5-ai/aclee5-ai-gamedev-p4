@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+
 public class PlayerGrabHandler : MonoBehaviour
 {
     [Header("Movement")]
-    [Tooltip("Name of the movement script on this object to switch off while carried. Found automatically.")]
+    [Tooltip("Optional: name of an extra movement script on this object to switch off while carried. TankPlayerController is always handled automatically.")]
     public string movementScriptName = "ThirdPersonController";
     [Tooltip("Optional: any extra scripts to switch off while carried.")]
     public MonoBehaviour[] disableWhileCarried;
@@ -29,6 +30,7 @@ public class PlayerGrabHandler : MonoBehaviour
     public float blendTime = 0.1f;
 
     readonly List<MonoBehaviour> toDisable = new List<MonoBehaviour>();
+    readonly Dictionary<MonoBehaviour, bool> previouslyEnabled = new Dictionary<MonoBehaviour, bool>();
 
     ClawController claw;
     bool carried;
@@ -47,19 +49,19 @@ public class PlayerGrabHandler : MonoBehaviour
         foreach (MonoBehaviour b in disableWhileCarried)
             if (b != null && b != this && !toDisable.Contains(b)) toDisable.Add(b);
 
-        if (!string.IsNullOrEmpty(movementScriptName))
+        foreach (MonoBehaviour b in GetComponents<MonoBehaviour>())
         {
-            foreach (MonoBehaviour b in GetComponents<MonoBehaviour>())
-            {
-                if (b != null && b != this && b.GetType().Name == movementScriptName && !toDisable.Contains(b))
-                    toDisable.Add(b);
-            }
+            if (b == null || b == this || toDisable.Contains(b)) continue;
+
+            if (b is TankPlayerController) { toDisable.Add(b); continue; }
+
+            if (!string.IsNullOrEmpty(movementScriptName) && b.GetType().Name == movementScriptName)
+                toDisable.Add(b);
         }
 
         if (toDisable.Count == 0)
-            Debug.LogWarning("PlayerGrabHandler: couldn't find a script named '" + movementScriptName +
-                             "' on this object, so movement won't stop while the claw holds you. " +
-                             "Check the name in 'Movement Script Name'.", this);
+            Debug.LogWarning("PlayerGrabHandler: couldn't find a movement script on this object, so movement won't stop while the claw holds you. " +
+                             "Make sure TankPlayerController (or your own movement script) is on the same object as this component.", this);
     }
 
     void OnGrabbed(ClawController grabbedBy)
@@ -71,7 +73,7 @@ public class PlayerGrabHandler : MonoBehaviour
         kick = 0f;
         baseLocalRot = transform.localRotation;
 
-        SetScriptsEnabled(false);
+        DisableScripts();
         if (animator && !string.IsNullOrEmpty(carriedState))
             animator.CrossFade(carriedState, blendTime);
     }
@@ -83,7 +85,7 @@ public class PlayerGrabHandler : MonoBehaviour
 
         transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
 
-        SetScriptsEnabled(true);
+        RestoreScripts();
         if (animator && !string.IsNullOrEmpty(releasedState))
             animator.CrossFade(releasedState, blendTime);
     }
@@ -122,10 +124,22 @@ public class PlayerGrabHandler : MonoBehaviour
             claw.EscapeFromClaw(transform);
     }
 
-    void SetScriptsEnabled(bool value)
+    void DisableScripts()
     {
+        previouslyEnabled.Clear();
         foreach (MonoBehaviour b in toDisable)
-            if (b != null) b.enabled = value;
+        {
+            if (b == null) continue;
+            previouslyEnabled[b] = b.enabled;
+            b.enabled = false;
+        }
+    }
+
+    void RestoreScripts()
+    {
+        foreach (KeyValuePair<MonoBehaviour, bool> kv in previouslyEnabled)
+            if (kv.Key != null) kv.Key.enabled = kv.Value;
+        previouslyEnabled.Clear();
     }
 
     void OnGUI()
