@@ -8,14 +8,11 @@ public class TankPlayerController : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 3f;
     [Range(0.1f, 1f)] public float backwardSpeedMultiplier = 0.6f;
-    [Tooltip("Degrees per second. Higher = snappier turning (important for dodging the claw).")]
     public float turnSpeed = 150f;
-    [Tooltip("Set to 0 to disable jumping.")]
     public float jumpHeight = 1.2f;
     public float gravity = -20f;
 
     [Header("Conflicting scripts")]
-    [Tooltip("Names of other movement scripts on this object that are switched off automatically at startup.")]
     public string[] conflictingScripts = { "ThirdPersonController" };
 
     [Header("Animator (missing parameters are skipped)")]
@@ -25,11 +22,9 @@ public class TankPlayerController : MonoBehaviour
     public string groundedParam = "Grounded";
     public string jumpParam = "Jump";
     public string freeFallParam = "FreeFall";
-    [Tooltip("Walk animation speed used when you are only turning on the spot.")]
     public float turnInPlaceAnimSpeed = 1.5f;
 
     [Header("Debug")]
-    [Tooltip("Shows the live turn/forward input and facing angle on screen. Handy if keys seem ignored.")]
     public bool logInput = false;
 
     CharacterController cc;
@@ -38,6 +33,10 @@ public class TankPlayerController : MonoBehaviour
     bool grounded;
     bool hasSpeed, hasMotionSpeed, hasGrounded, hasJump, hasFreeFall;
     float debugTurn, debugForward;
+    int lockFrame = -10;
+    float updraftTime = -10f;
+    float updraftSpeed;
+    float updraftAccel;
 
     void Awake()
     {
@@ -52,6 +51,18 @@ public class TankPlayerController : MonoBehaviour
         yaw = transform.eulerAngles.y;
         verticalVelocity = 0f;
         grounded = false;
+    }
+
+    public void LockForThisFrame()
+    {
+        lockFrame = Time.frameCount;
+    }
+
+    public void ApplyUpdraft(float upSpeed, float acceleration)
+    {
+        updraftTime = Time.time;
+        updraftSpeed = upSpeed;
+        updraftAccel = acceleration;
     }
 
     void Update()
@@ -69,6 +80,14 @@ public class TankPlayerController : MonoBehaviour
             if (kb.sKey.isPressed || kb.downArrowKey.isPressed) forward -= 1f;
             jumpPressed = kb.spaceKey.wasPressedThisFrame;
         }
+
+        if (Time.frameCount - lockFrame <= 1)
+        {
+            turn = 0f;
+            forward = 0f;
+            jumpPressed = false;
+        }
+
         debugTurn = turn;
         debugForward = forward;
 
@@ -79,10 +98,18 @@ public class TankPlayerController : MonoBehaviour
         Vector3 facing = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         Vector3 velocity = facing * (forward * speed);
 
-        if (grounded && verticalVelocity < 0f) verticalVelocity = -2f;
-        if (grounded && jumpPressed && jumpHeight > 0f)
-            verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
-        verticalVelocity += gravity * Time.deltaTime;
+        bool inUpdraft = Time.time - updraftTime < 0.12f;
+        if (inUpdraft)
+        {
+            verticalVelocity = Mathf.MoveTowards(verticalVelocity, updraftSpeed, updraftAccel * Time.deltaTime);
+        }
+        else
+        {
+            if (grounded && verticalVelocity < 0f) verticalVelocity = -2f;
+            if (grounded && jumpPressed && jumpHeight > 0f)
+                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            verticalVelocity += gravity * Time.deltaTime;
+        }
         velocity.y = verticalVelocity;
 
         cc.Move(velocity * Time.deltaTime);
