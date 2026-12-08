@@ -10,18 +10,17 @@ public class GameSession : MonoBehaviour
     public ClawController claw;
     public ExitHatch exitHatch;
 
-    [Header("Claw escalation (applied after each token)")]
-    public float speedMultiplier = 1.15f; 
+    [Header("Claw escalation (applied each time a coin is collected)")]
+    public float speedMultiplier = 1.15f;
     public float telegraphStep = 0.1f;
     public float minTelegraphTime = 0.5f;
-    public float idleDelayStep = 0.2f; 
+    public float idleDelayStep = 0.2f;
     public float minIdleDelay = 0.5f;
 
     enum State { Playing, Won, Lost }
     State state = State.Playing;
 
-    int collected;
-    int tokensNeeded;
+    int coins;
     string message = "";
     float messageUntil;
 
@@ -33,12 +32,11 @@ public class GameSession : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
-        tokensNeeded = FindObjectsByType<Collect>(FindObjectsSortMode.None).Length;
         if (claw) claw.PlushieDelivered += OnPlushieDelivered;
 
         if (player == null)
         {
-            Debug.LogError("GameSession: Player is not assigned. Tokens and the exit won't work.", this);
+            Debug.LogError("GameSession: Player is not assigned. Coins and interactions won't work.", this);
         }
         else
         {
@@ -46,7 +44,7 @@ public class GameSession : MonoBehaviour
                 player.GetComponentInParent<Rigidbody>() != null || player.GetComponentInChildren<Rigidbody>() != null ||
                 player.GetComponentInParent<CharacterController>() != null || player.GetComponentInChildren<CharacterController>() != null;
             if (!hasBody)
-                Debug.LogWarning("GameSession: the Player has no Rigidbody or Character Controller. Triggers (tokens, exit) can't detect it and the claw can't lift it.", this);
+                Debug.LogWarning("GameSession: the Player has no Rigidbody or Character Controller. Triggers can't detect it and the claw can't lift it.", this);
         }
     }
 
@@ -54,6 +52,33 @@ public class GameSession : MonoBehaviour
     {
         if (claw) claw.PlushieDelivered -= OnPlushieDelivered;
         if (Instance == this) Instance = null;
+    }
+
+    public int CoinsHeld => coins;
+
+    public bool HasCoins(int amount)
+    {
+        return coins >= amount;
+    }
+
+    public bool TrySpendCoins(int amount)
+    {
+        if (coins < amount) return false;
+        coins -= amount;
+        return true;
+    }
+
+    public void CollectToken()
+    {
+        if (state != State.Playing) return;
+        coins++;
+
+        if (claw)
+        {
+            claw.moveSpeed *= speedMultiplier;
+            claw.telegraphTime = Mathf.Max(minTelegraphTime, claw.telegraphTime - telegraphStep);
+            claw.idleDelay = Mathf.Max(minIdleDelay, claw.idleDelay - idleDelayStep);
+        }
     }
 
     public bool IsPlayer(Transform t)
@@ -71,30 +96,17 @@ public class GameSession : MonoBehaviour
         return owner != null && player.IsChildOf(owner);
     }
 
-    public void Collecting()
+    public void UnlockExit(string text = "The vent is open! Get out!")
     {
-        if (state != State.Playing) return;
-        collected++;
-
-        if (claw)
-        {
-            claw.moveSpeed *= speedMultiplier;
-            claw.telegraphTime = Mathf.Max(minTelegraphTime, claw.telegraphTime - telegraphStep);
-            claw.idleDelay = Mathf.Max(minIdleDelay, claw.idleDelay - idleDelayStep);
-        }
-
-        if (collected >= tokensNeeded)
-        {
-            if (exitHatch) exitHatch.SetUnlocked(true);
-            ShowMessage("Exit unlocked! Get out!");
-        }
+        if (exitHatch) exitHatch.SetUnlocked(true);
+        ShowMessage(text);
     }
 
     public void TouchHatch(bool unlocked)
     {
         if (state != State.Playing) return;
         if (unlocked) Win();
-        else ShowMessage("Collect all the tokens first!");
+        else ShowMessage("It's still locked.");
     }
 
     void OnPlushieDelivered(Transform toy)
@@ -115,7 +127,7 @@ public class GameSession : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    void ShowMessage(string text)
+    public void ShowMessage(string text)
     {
         message = text;
         messageUntil = Time.unscaledTime + 2.5f;
@@ -126,10 +138,13 @@ public class GameSession : MonoBehaviour
         GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
         big.normal.textColor = Color.white;
 
-        GUI.Label(new Rect(20, 20, 500, 40), "Tokens: " + collected + " / " + tokensNeeded, big);
+        GUI.Label(new Rect(20, 20, 500, 40), "Coins: " + coins, big);
 
         if (state == State.Playing && Time.unscaledTime < messageUntil)
-            GUI.Label(new Rect(20, 60, 800, 40), message, big);
+            GUI.Label(new Rect(20, 60, 900, 40), message, big);
+
+        if (state == State.Playing)
+            InteractPrompt.Draw();
 
         if (state != State.Playing)
         {
