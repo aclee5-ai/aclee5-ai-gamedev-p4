@@ -4,14 +4,12 @@ using UnityEngine;
 
 public class ScrewedPlate : MonoBehaviour
 {
-    [Tooltip("The hatch that opens once the plate is gone.")]
     public DropHatch hatch;
 
     [Header("Opening animation")]
     public float openTime = 0.6f;
     public float popHeight = 0.5f;
     public float spinDegrees = 360f;
-    [Tooltip("Optional: other objects to hide when the plate has gone (for example a separate plate model).")]
     public GameObject[] alsoHide;
 
     [Header("Feedback")]

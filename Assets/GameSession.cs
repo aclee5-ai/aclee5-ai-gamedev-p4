@@ -135,28 +135,71 @@ public class GameSession : MonoBehaviour
 
     void OnGUI()
     {
-        GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
+        int fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.width * 0.024f), 18, 28);
+        GUIStyle big = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = fontSize,
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
+        };
         big.normal.textColor = Color.white;
+        big.padding = new RectOffset(4, 4, 4, 4);
 
-        GUI.Label(new Rect(20, 20, 500, 40), "Coins: " + coins, big);
+        float maxW = Screen.width - 40f;
+        GUI.Label(new Rect(20, 15, maxW, 50), "Coins: " + coins, big);
 
         if (state == State.Playing && Time.unscaledTime < messageUntil)
-            GUI.Label(new Rect(20, 60, 900, 40), message, big);
+            GUI.Label(new Rect(20, 65, maxW, 100), message, big);
 
         if (state == State.Playing)
             InteractPrompt.Draw();
 
         if (state != State.Playing)
         {
-            string title = state == State.Won ? "You escaped!" : "You got won by the claw...";
-            GUIStyle center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter, fontSize = 40 };
-            GUI.Label(new Rect(0, Screen.height * 0.35f, Screen.width, 60), title, center);
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
 
-            if (GUI.Button(new Rect(Screen.width / 2f - 100, Screen.height * 0.35f + 80, 200, 50), "Restart"))
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            string title = state == State.Won ? "You escaped!" : "You got won by the claw...";
+            GUIStyle center = new GUIStyle(big)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.width * 0.04f), 26, 46)
+            };
+
+            GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 24,
+                fontStyle = FontStyle.Bold
+            };
+
+            float centerY = Screen.height * 0.32f;
+            float btnW = 220f;
+            float btnH = 52f;
+            float btnX = (Screen.width - btnW) / 2f;
+
+            GUI.Label(new Rect(20, centerY, maxW, 90f), title, center);
+
+            if (GUI.Button(new Rect(btnX, centerY + 105f, btnW, btnH), "Restart", btnStyle))
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
+
+            if (GUI.Button(new Rect(btnX, centerY + 170f, btnW, btnH), "Quit", btnStyle))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
         }
     }
+
+
 }

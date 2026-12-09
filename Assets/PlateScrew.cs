@@ -4,30 +4,21 @@ using UnityEngine.InputSystem;
 public class PlateScrew : MonoBehaviour
 {
     [Header("Coins")]
-    [Tooltip("The player must be carrying at least this many coins to unscrew.")]
     public int coinsRequired = 1;
-    [Tooltip("Coins used up when the screw comes out. 0 = the coin acts as a screwdriver and is kept.")]
     public int coinsSpent = 0;
 
     [Header("Interaction")]
-    [Tooltip("How close the player has to be (world units).")]
     public float reach = 2.5f;
-    [Tooltip("Seconds of holding E to unscrew it.")]
     public float unscrewTime = 1.5f;
 
     [Header("Look")]
-    [Tooltip("The part that turns. Defaults to this object.")]
     public Transform screwVisual;
-    [Tooltip("The screw's own axis (in its own space). It turns around this and lifts out along it. Try (0,1,0), (0,0,1) or (1,0,0).")]
     public Vector3 spinAxis = Vector3.up;
     public float spinTurns = 2f;
-    [Tooltip("How far the screw lifts out, in world units. Use a negative number if it sinks in instead.")]
     public float liftDistance = 0.15f;
-    [Tooltip("Optional: other objects to hide when this screw is out (for example a separate screw head).")]
     public GameObject[] alsoHide;
 
     [Header("Sound")]
-    [Tooltip("Plays on a loop while the screw is turning.")]
     public AudioClip turningSound;
     public AudioClip doneSound;
 
@@ -132,6 +123,7 @@ public class PlateScrew : MonoBehaviour
         }
 
         if (on && !loopSource.isPlaying) loopSource.Play();
-        else if (!on && loopSource.isPlaying) loopSource.Pause();
+        else if (!on && loopSource.isPlaying) loopSource.Stop();
     }
+
 }

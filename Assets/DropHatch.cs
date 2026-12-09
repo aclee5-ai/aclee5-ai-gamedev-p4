@@ -5,26 +5,21 @@ using UnityEngine;
 public class DropHatch : MonoBehaviour
 {
     [Header("Destination")]
-    [Tooltip("Where the duck lands in the machine room. Its facing direction is used too.")]
     public Transform destination;
 
     [Header("State")]
     public bool startsOpen = false;
-    [Tooltip("Optional: shown only while the hatch is open (for example a green glow).")]
     public GameObject openVisual;
-    [Tooltip("Optional: shown only while the hatch is closed.")]
     public GameObject closedVisual;
 
     [Header("Transition")]
     public float fadeOutTime = 0.35f;
-    [Tooltip("Time on a black screen, so the camera can settle behind the duck before the fade back in.")]
     public float holdBlackTime = 0.6f;
     public float fadeInTime = 0.5f;
     public AudioClip dropSound;
     public string arrivalMessage = "You dropped into the machine!";
 
     [Header("Upstairs claw")]
-    [Tooltip("The claw. It stops hunting once the player has dropped down.")]
     public ClawController claw;
     public bool stopClaw = true;
 

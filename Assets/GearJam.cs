@@ -5,34 +5,32 @@ using UnityEngine.InputSystem;
 public class GearJam : MonoBehaviour
 {
     [Header("What gets jammed")]
-    [Tooltip("The parent of the gears. Defaults to this object.")]
     public Transform gearRoot;
-    [Tooltip("Names of other spinning scripts on the gears that are switched off when jammed (for example the asset pack's RotationScript).")]
     public string[] otherSpinnerScripts = { "RotationScript", "OscillateRotation" };
     public float stopTime = 1.2f;
 
     [Header("Coins")]
     public int coinsRequired = 1;
-    [Tooltip("Coins used up by the jam. 1 = the coin stays stuck in the gears.")]
+
     public int coinsSpent = 1;
 
     [Header("Interaction")]
-    [Tooltip("How close the player has to be to the gear wall (world units, measured to its edge).")]
+
     public float reach = 3f;
-    [Tooltip("Seconds of holding E to jam the gears.")]
+
     public float holdTime = 1f;
     public bool lockPlayerWhileHolding = true;
 
     [Header("When jammed")]
-    [Tooltip("The fan updrafts that switch on.")]
+
+    public AudioSource gearLoopAudio;
+
     public Updraft[] fansToPower;
-    [Tooltip("Unlock GameSession's Exit Hatch (the vent).")]
     public bool unlockExit = true;
     public string jammedMessage = "The gears jam! The machine is overheating... the fans are roaring!";
     public float shakeTime = 0.6f;
     public float shakeAmount = 0.05f;
     public AudioClip jamSound;
-    [Tooltip("Optional: sparks or smoke switched on when the gears jam.")]
     public GameObject sparks;
 
     [Header("Debug")]
@@ -104,6 +102,10 @@ public class GearJam : MonoBehaviour
     void Jam(GameSession gs)
     {
         jammed = true;
+        if (gearLoopAudio != null) gearLoopAudio.Stop();
+        foreach (AudioSource src in gearRoot.GetComponentsInChildren<AudioSource>())
+            src.Stop();
+
         if (debugLog) Debug.Log("GearJam: jammed!", this);
 
         if (coinsSpent > 0) gs.TrySpendCoins(coinsSpent);
@@ -122,13 +124,23 @@ public class GearJam : MonoBehaviour
         foreach (Updraft fan in fansToPower)
             if (fan != null) fan.SetPowered(true);
 
-        QuickAudio.Play2D(jamSound);
+        if (jamSound != null)
+        {
+            GameObject tempAudio = new GameObject("GearJamAudio");
+            AudioSource src = tempAudio.AddComponent<AudioSource>();
+            src.clip = jamSound;
+            src.spatialBlend = 0f;
+            src.Play();
+            Destroy(tempAudio, stopTime);
+        }
+
         if (sparks) sparks.SetActive(true);
         StartCoroutine(Shake());
 
         if (unlockExit) gs.UnlockExit(jammedMessage);
         else gs.ShowMessage(jammedMessage);
     }
+
 
     IEnumerator Shake()
     {

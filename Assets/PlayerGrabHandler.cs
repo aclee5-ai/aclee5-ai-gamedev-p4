@@ -6,26 +6,19 @@ using UnityEngine.InputSystem;
 public class PlayerGrabHandler : MonoBehaviour
 {
     [Header("Movement")]
-    [Tooltip("Optional: name of an extra movement script on this object to switch off while carried. TankPlayerController is always handled automatically.")]
     public string movementScriptName = "ThirdPersonController";
-    [Tooltip("Optional: any extra scripts to switch off while carried.")]
     public MonoBehaviour[] disableWhileCarried;
 
     [Header("Wriggle free (mash A/D or Left/Right)")]
-    [Tooltip("Presses needed to break free.")]
     public int pressesNeeded = 12;
-    [Tooltip("If on, presses must alternate left/right. Mashing one key does nothing.")]
     public bool requireAlternating = true;
-    [Tooltip("Progress lost per second when you stop mashing (in presses).")]
     public float decayPerSecond = 1.5f;
     public float wobbleAngle = 12f;
     public float wobbleSpeed = 35f;
 
     [Header("Optional animation")]
     public Animator animator;
-    [Tooltip("Exact name of the Animator state to play when grabbed (e.g. your defeat/limp animation). Leave empty to skip.")]
     public string carriedState = "";
-    [Tooltip("Exact name of the state to return to when released (e.g. your idle state). Leave empty to skip.")]
     public string releasedState = "";
     public float blendTime = 0.1f;
 
@@ -146,24 +139,33 @@ public class PlayerGrabHandler : MonoBehaviour
     {
         if (!carried) return;
 
-        float w = 360f, h = 26f;
-        float x = (Screen.width - w) / 2f;
-        float y = Screen.height - 110f;
+        float barW = Mathf.Min(360f, Screen.width * 0.6f);
+        float barH = 26f;
+        float barX = (Screen.width - barW) / 2f;
+        float barY = Screen.height - 90f;
 
+        int dynamicFontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.width * 0.024f), 18, 28);
         GUIStyle style = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
-            fontSize = 28,
-            fontStyle = FontStyle.Bold
+            fontSize = dynamicFontSize,
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
         };
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(x, y - 45f, w, 40f), "Mash A / D to wriggle free!", style);
+        style.padding = new RectOffset(8, 8, 8, 8);
+
+        float labelW = Screen.width * 0.9f;
+        float labelH = 90f;
+        float labelX = (Screen.width - labelW) / 2f;
+        GUI.Label(new Rect(labelX, barY - labelH - 6f, labelW, labelH), "Mash A / D to wriggle free!", style);
 
         Color old = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
-        GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(barX, barY, barW, barH), Texture2D.whiteTexture);
         GUI.color = Color.Lerp(Color.yellow, Color.green, Progress01);
-        GUI.DrawTexture(new Rect(x + 3f, y + 3f, (w - 6f) * Progress01, h - 6f), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(barX + 3f, barY + 3f, (barW - 6f) * Progress01, barH - 6f), Texture2D.whiteTexture);
         GUI.color = old;
     }
+
 }

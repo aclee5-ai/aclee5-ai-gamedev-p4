@@ -17,29 +17,40 @@ public static class InteractPrompt
     {
         if (frame != Time.frameCount || string.IsNullOrEmpty(text)) return;
 
-        float w = 420f;
-        float x = (Screen.width - w) / 2f;
-        float y = Screen.height - 170f;
+        int dynamicFontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.width * 0.022f), 16, 26);
 
         GUIStyle style = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
-            fontSize = 26,
-            fontStyle = FontStyle.Bold
+            fontSize = dynamicFontSize,
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
         };
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(x, y - 40f, w, 40f), text, style);
+        style.padding = new RectOffset(8, 8, 8, 8);
+
+        float maxW = Screen.width * 0.9f;
+        float boxH = 90f;
+        float x = (Screen.width - maxW) / 2f;
+        float barY = Screen.height - 90f;
+        float labelY = barY - boxH - 6f;
+
+        GUI.Label(new Rect(x, labelY, maxW, boxH), text, style);
 
         if (progress >= 0f)
         {
+            float barW = Mathf.Min(420f, Screen.width * 0.6f);
+            float barX = (Screen.width - barW) / 2f;
             Color old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(x, y, w, 22f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(barX, barY, barW, 22f), Texture2D.whiteTexture);
             GUI.color = Color.Lerp(Color.yellow, Color.green, Mathf.Clamp01(progress));
-            GUI.DrawTexture(new Rect(x + 3f, y + 3f, (w - 6f) * Mathf.Clamp01(progress), 16f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(barX + 3f, barY + 3f, (barW - 6f) * Mathf.Clamp01(progress), 16f), Texture2D.whiteTexture);
             GUI.color = old;
         }
     }
+
+
 }
 
 public static class QuickAudio

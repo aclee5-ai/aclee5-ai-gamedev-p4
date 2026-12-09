@@ -26,18 +26,17 @@ public class REStyleCameraPivot : MonoBehaviour
     float yawVelocity;
     float pitchVelocity;
 
-    void Start()
+        void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
         yaw = transform.eulerAngles.y;
         currentYaw = yaw;
     }
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            Cursor.lockState = CursorLockMode.None;
+        if (TitleScreen.IsOpen) return;
     }
+
 
     void LateUpdate()
     {
